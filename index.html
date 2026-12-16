@@ -557,6 +557,36 @@ footer img { height: 110px; }
 @media (prefers-reduced-motion: reduce) { .hero h1::before { animation: none; } }
 .pod.reel .pod-capa { background: var(--tinta); }
 .pod.reel .pod-capa img { position: absolute; inset: 0; object-fit: contain; z-index: 2; }
+
+/* Capa: pessoas recortadas em papel, com elementos da identidade soltos atrás */
+.hero h1::before { display: none; }
+.hero { padding-bottom: 0; }
+.hero .txt { padding-bottom: clamp(56px, 8vw, 104px); }
+@media (min-width: 900px) {
+  .hero .wrap { grid-template-columns: .95fr 1.05fr; gap: 0; align-items: end; }
+  .hero-colagem { width: 116%; margin-left: -6%; }
+  .hero h1 { font-size: clamp(2.8rem, 5.2vw, 5.2rem); }
+}
+.hero-colagem { position: relative; margin: 0; align-self: end; width: 100%; aspect-ratio: 1095 / 930; }
+.hc-pessoas { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; width: 100%; height: auto; filter: drop-shadow(0 10px 18px rgba(20,24,140,.22)); }
+.hc-anel { position: absolute; z-index: 1; width: 66%; aspect-ratio: 1; right: -16%; top: 4%; background: url(img/circulo-azul.svg) center / contain no-repeat; animation: circulo-gira 18s linear infinite; }
+.hc-disco { position: absolute; z-index: 2; width: 36%; aspect-ratio: 1; left: 3%; top: 26%; border-radius: 50%; background: var(--rosa); }
+.hc-ponto { position: absolute; z-index: 2; border-radius: 50%; background: var(--verde); }
+.hc-ponto.p1 { width: 7%; aspect-ratio: 1; left: 2%; top: 14%; }
+.hc-ponto.p2 { width: 4%; aspect-ratio: 1; left: 44%; top: 6%; background: var(--rosa); }
+.hc-ponto.p3 { width: 5%; aspect-ratio: 1; right: 2%; top: 74%; background: var(--branco); }
+.hc-sol { position: absolute; z-index: 2; width: 22%; aspect-ratio: 1; left: 30%; top: 0; background: url(img/sol-ondulado.svg) center / contain no-repeat; animation: circulo-gira 30s linear infinite reverse; }
+.hc-meia { position: absolute; z-index: 2; width: 26%; aspect-ratio: 2 / 1; left: -6%; bottom: 0; border-radius: 999px 999px 0 0; background: var(--azul); }
+.hc-estrela { position: absolute; z-index: 4; aspect-ratio: 1; background: url(img/estrela.svg) center / contain no-repeat; }
+.hc-estrela.e1 { width: 6%; left: 18%; top: 14%; }
+.hc-estrela.e2 { width: 4%; right: 4%; top: 2%; filter: hue-rotate(250deg) saturate(2) brightness(1.6); }
+.hc-estrela.e3 { width: 5%; right: 1%; top: 46%; z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .hc-sol { animation: none; } }
+@media (max-width: 899px) {
+  .hero .txt { padding-bottom: 8px; }
+  .hero-colagem { width: min(100%, 520px); justify-self: center; }
+  }
+@media (prefers-reduced-motion: reduce) { .hc-anel { animation: none; } }
 </style>
 </head>
 <body>
@@ -698,6 +728,15 @@ footer img { height: 110px; }
           <a class="btn vazado alto" href="./#contato">Faça parte</a>
         </div>
       </div>
+      <figure class="hero-colagem" aria-label="Mulher negra sorridente e uma menina negra seguram juntas o lenço verde do Comitê de Justiça Reprodutiva">
+        <span class="hc-anel" aria-hidden="true"></span>
+        <span class="hc-disco" aria-hidden="true"></span>
+        <span class="hc-sol" aria-hidden="true"></span>
+        <span class="hc-meia" aria-hidden="true"></span>
+        <span class="hc-estrela e1" aria-hidden="true"></span><span class="hc-estrela e2" aria-hidden="true"></span><span class="hc-estrela e3" aria-hidden="true"></span>
+        <span class="hc-ponto p1" aria-hidden="true"></span><span class="hc-ponto p2" aria-hidden="true"></span><span class="hc-ponto p3" aria-hidden="true"></span>
+        <img class="hc-pessoas" src="img/capa-recorte-papel.webp" alt="" width="1095" height="873">
+      </figure>
     </div>
   </section>
 
