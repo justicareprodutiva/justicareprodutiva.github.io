@@ -12,6 +12,9 @@ UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, 
 
 
 def capa(url):
+    if url and 'substackcdn.com/image/fetch/' in url:
+        url = urllib.parse.unquote(url.split('/https%3A%2F%2F', 1)[-1]) if '/https%3A%2F%2F' in url else url
+        url = url if url.startswith('http') else 'https://' + url
     return ('https://substackcdn.com/image/fetch/w_800,c_limit,f_auto,q_auto:good,fl_progressive:steep/'
             + urllib.parse.quote(url, safe='')) if url else ''
 

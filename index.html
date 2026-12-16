@@ -557,6 +557,7 @@ footer img { height: 110px; }
 @media (prefers-reduced-motion: reduce) { .hero h1::before { animation: none; } }
 .pod.reel .pod-capa { background: var(--tinta); }
 .pod.reel .pod-capa img { position: absolute; inset: 0; object-fit: contain; z-index: 2; }
+.pod.reel .pod-capa:has(img) .capa-tag { display: none; }
 </style>
 </head>
 <body>
@@ -578,14 +579,13 @@ footer img { height: 110px; }
 .mv .hero .faixa .rv { transform: translateY(32px); }
 @media (prefers-reduced-motion: reduce) { .mv #mv-intro { display: none; } .mv .rv { opacity: 1; transform: none; transition: none; } }
 </style>
-<div id="mv-intro" aria-hidden="true" hidden><img src="img/logo-branco.png" alt=""></div>
 <script>
 (function () {
   var d = document.documentElement;
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   d.classList.add('mv');
   // A abertura só aparece ao chegar na página inicial (não quando se vai direto a uma seção pelo menu).
-  var comIntro = !location.hash;
+  var comIntro = false;
   try { if (sessionStorage.getItem('ijr-intro') === '1') comIntro = false; } catch (e) {}
   var intro = document.getElementById('mv-intro');
   if (comIntro) { d.classList.add('mv-intro'); intro.hidden = false; } else { intro.parentNode.removeChild(intro); }
@@ -676,7 +676,7 @@ footer img { height: 110px; }
       <div class="item"><button class="topo" type="button" aria-expanded="false" aria-controls="sub-com">Coalizões<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <ul class="sub" id="sub-com"><li><a href="coalizoes.html#abcd">Pacto Brasileiro de Combate às Desigualdades</a></li><li><a href="coalizoes.html#alianca">Aliança Pró-Saúde da População Negra</a></li><li><a href="coalizoes.html#coalizao">Coalizão Negra por Direitos</a></li><li><a href="coalizoes.html#comite-jr">Comitê de Justiça Reprodutiva</a></li><li><a href="coalizoes.html#comite-genero">Comitê de Enfrentamento à Violência de Gênero e Raça</a></li><li><a href="coalizoes.html#pacto">Pacto pela Democracia</a></li></ul></div>
       <div class="item"><button class="topo" type="button" aria-expanded="false" aria-controls="sub-bib">Biblioteca<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <ul class="sub" id="sub-bib"><li><a href="./#podcasts">Para ver e ouvir</a></li><li><a href="./#imprensa">Para ler</a></li><li><a href="./#blister">Blíster: boletim semanal</a></li></ul></div>
+        <ul class="sub" id="sub-bib"><li><a href="./#podcasts">Para ver e ouvir</a></li><li><a href="./#imprensa">Para ler</a></li><li><a href="./#blister">Blíster: boletim</a></li></ul></div>
       <a class="junte" href="./#contato">Faça parte</a>
     </nav>
   </div>
@@ -902,14 +902,14 @@ footer img { height: 110px; }
     <div class="bl-grade">
       <div class="bl-assina">
         <h2 id="bl-t" class="bl-marca"><img src="https://substackcdn.com/image/fetch/$s_!x5RU!,e_trim:10:white/e_trim:10:transparent/h_144,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F86d396f1-2d08-4f7d-9c31-d879e22de9db_1440x320.png" alt="Blíster" width="364" height="72"></h2>
-        <p class="bl-sub">O boletim semanal do Instituto de Justiça Reprodutiva. Toda semana, na sua caixa de entrada: o que estamos produzindo, as campanhas em curso, os dados que levantamos e a agenda da luta por justiça reprodutiva no Brasil.</p>
+        <p class="bl-sub">O boletim do Instituto de Justiça Reprodutiva. Na sua caixa de entrada: o que estamos produzindo, as campanhas em curso, os dados que levantamos e a agenda da luta por justiça reprodutiva no Brasil.</p>
         <iframe class="bl-form" src="https://justicareprodutiva.substack.com/embed" title="Assine o Blíster" loading="lazy" frameborder="0" scrolling="no"></iframe>
         <a class="btn vazado bl-todas" href="https://justicareprodutiva.substack.com/archive" target="_blank" rel="noopener">Ver todas as edições ↗</a>
       </div>
       <div class="bl-edicoes">
         <p class="bl-rot">Edições recentes</p>
         <div class="bl-lista" id="bl-lista">
-          <a class="bl-ed destaque" href="https://justicareprodutiva.substack.com/p/boletim-de-justica-reprodutiva-1" target="_blank" rel="noopener"><img src="https://substackcdn.com/image/fetch/w_800,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F3085ddda-eabc-43ba-ad68-43329047b9e2_2800x1358.png" alt="" loading="lazy"><span class="bl-txt"><time datetime="2026-11-10">10 nov 2026</time><b>BLÍSTER #1: boas-vindas!</b><span>Quem somos, o SUS depois das urnas e a nossa agenda pós eleições</span></span></a>
+          <a class="bl-ed destaque" href="https://justicareprodutiva.substack.com/p/blister-2-laqueadura-forcada-e-dia" target="_blank" rel="noopener"><img src="https://substackcdn.com/image/fetch/w_800,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F2f6577a7-56f0-49c3-b8a6-27aa3582572d_960x540.webp" alt="" loading="lazy"><span class="bl-txt"><time datetime="2026-12-14">14 dez 2026</time><b>BLÍSTER #2: Laqueadura forçada e Dia do Nascituro expõem direitos em disputa</b><span>Instituto de Justiça Reprodutiva aciona órgãos públicos contra laqueadura não consentida. Barramos na Câmara o Dia do Nascituro e o MPSP apura falhas no acesso a direitos de homens trans</span></span></a>
         </div>
       </div>
     </div>
