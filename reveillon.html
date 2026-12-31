@@ -58,13 +58,14 @@ input::placeholder{color:#bcbcec}
 <label>Quanto gastou (R$)<input id="valor" inputmode="decimal" maxlength="14" placeholder="0,00"></label>
 <label class="wide">Com o quê? (opcional)<input id="desc" maxlength="60" placeholder="Mercado, gasolina…"></label>
 <button id="pixbtn" class="wide pix" type="button" aria-expanded="false" aria-controls="pixbox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12L20 3M16 7l3 3M13.5 9.500l2 2"/></svg>Colocar minha chave Pix</button>
-<label id="pixbox" class="wide" hidden>Chave Pix para receber<input id="chave" maxlength="77" autocapitalize="off" spellcheck="false" placeholder="Celular, e-mail ou chave aleatória"><span>Quem receber o link da lista vê a chave.</span></label>
+<label id="pixbox" class="wide" hidden>Chave Pix para receber<input id="chave" maxlength="77" autocapitalize="off" spellcheck="false" placeholder="Celular, e-mail ou chave aleatória"><span>Quem tiver o endereço deste site vê a chave.</span></label>
 <button id="save" class="wide" disabled>Adicionar gasto</button>
 <button id="cancel" class="wide quiet" type="button" hidden>Cancelar edição</button>
 <datalist id="nomes"></datalist>
 </form>
 <p style="font-size:15px;margin-top:12px">Quem não gastou nada também entra: coloque o nome e valor 0.</p>
-<p id="msg" role="status">Conectando…</p>
+<p id="msg" role="status"></p>
+<p id="live" style="font-size:15px">Conectando à lista do grupo…</p>
 <button id="undo" class="quiet" type="button" hidden>Desfazer</button>
 </section>
 <style>
@@ -83,7 +84,6 @@ input::placeholder{color:#bcbcec}
 <p id="sum"></p>
 <ul id="pays"></ul>
 <button id="copy" type="button" hidden>Copiar para o WhatsApp</button>
-<p style="margin-top:12px;font-size:15px">O texto copiado já leva o link com a lista. Se você adicionou um gasto, copie e mande de novo no grupo: quem abrir recebe as novidades somadas à lista que já tinha.</p>
 </section>
 <style>
 #list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:12px 0;border-bottom:1px solid #ffffff33;overflow-wrap:anywhere}
@@ -128,7 +128,9 @@ function settle(items){
 }
 /*END*/
 {
-const $=i=>document.getElementById(i),KEY='racha-reveillon-2027';
+const $=i=>document.getElementById(i),TESTE=location.search==='?teste'?'-teste':'',KEY='racha-reveillon-2027'+TESTE;
+// lista ao vivo: os gastos passam pelo ntfy.sh, que guarda cada mensagem por cerca de 12 h; cada aparelho mantém a sua cópia e reenvia o que faltar
+const CANAL='https://ntfy.sh/racha-rev27-52fb4b0cd295a6646e160278'+TESTE;
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
 let items=[],db=null,mode='',editing=null,removed=[],busy=false,armed=0;
@@ -177,10 +179,9 @@ function refresh(){items=[...all.values()].filter(i=>!i.del);render()}
 async function write(put,del){
   const u=Date.now(),next=new Map(all);
   put.forEach(i=>next.set(i.id,{...i,u}));del.forEach(i=>next.set(i.id,{id:i.id,del:true,u}));
-  localStorage.setItem(KEY,JSON.stringify([...next.values()]));all=next;refresh();
+  localStorage.setItem(KEY,JSON.stringify([...next.values()]));all=next;refresh();push();
 }
-// só letras e números no link, para o WhatsApp não cortar
-function pack(rows){const s=String.fromCharCode(...new TextEncoder().encode(JSON.stringify(rows)));return btoa(s).replace(/=+$/,'').replace(/[z+/]/g,c=>({z:'zz','+':'za','/':'zb'})[c])}
+// links antigos, que levavam a lista dentro deles
 function unpack(s){const b=atob(s.replace(/z([zab])/g,(m,c)=>({z:'z',a:'+',b:'/'})[c]));return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))}
 async function attempt(fn,ok){
   if(busy||!mode)return false;
@@ -216,7 +217,7 @@ $('clear').onclick=()=>{
   armed=setTimeout(()=>{armed=0;$('clear').textContent='Apagar tudo'},4000);
 };
 $('copy').onclick=async()=>{
-  const r=settle(items),t=['*Réveillon 2027: racha a conta*',`Total: ${brl(r.total)} (${r.n} pessoas)`,'',...r.pessoas.map(p=>`${p.nome} gastou ${brl(p.pago)}`),'',...(r.pays.length?r.pays.map(p=>`${p.de} paga ${brl(p.v)} para ${p.para}${p.pix?` (Pix: ${p.pix})`:''}`):['Ninguém deve nada.']),'','Ver ou adicionar gastos:',location.href.split('#')[0]+'#l'+pack([...all.values()])].join('\n');
+  const r=settle(items),t=['*Réveillon 2027: racha a conta*',`Total: ${brl(r.total)} (${r.n} pessoas)`,'',...r.pessoas.map(p=>`${p.nome} gastou ${brl(p.pago)}`),'',...(r.pays.length?r.pays.map(p=>`${p.de} paga ${brl(p.v)} para ${p.para}${p.pix?` (Pix: ${p.pix})`:''}`):['Ninguém deve nada.']),'','Ver ou adicionar gastos:',location.href.split('#')[0]].join('\n');
   try{await navigator.clipboard.writeText(t);$('copy').textContent='Copiado'}catch(e){$('copy').textContent='Não deu para copiar'}
   setTimeout(()=>$('copy').textContent='Copiar para o WhatsApp',2500);
 };
@@ -231,7 +232,56 @@ function fromLink(){
 }
 mode='local';$('save').disabled=false;say('');
 try{merge(JSON.parse(localStorage.getItem(KEY))||[])}catch(e){}
-refresh();fromLink();addEventListener('hashchange',fromLink);
+refresh();fromLink();
+const noServidor=new Map();let ligado=false,enviando=false,lendo=false,fonte=null,tentar=0;
+const live=t=>$('live').textContent=t;
+function receive(msg){
+  let rows;try{rows=JSON.parse(msg)}catch(e){return}
+  if(!Array.isArray(rows))return;
+  rows=rows.filter(okRow);
+  for(const i of rows)noServidor.set(i.id,Math.max(stamp(i),noServidor.get(i.id)||0));
+  if(merge(rows)){try{localStorage.setItem(KEY,JSON.stringify([...all.values()]))}catch(e){}refresh()}
+}
+function offline(){ligado=false;live('Sem conexão com a lista do grupo. O que você adicionar fica salvo aqui e é enviado quando voltar.');clearTimeout(tentar);tentar=setTimeout(sync,15000)}
+async function push(){
+  if(!ligado||enviando)return;
+  enviando=true;
+  try{
+    for(;;){
+      const falta=[...all.values()].filter(i=>stamp(i)>(noServidor.get(i.id)||0)).slice(0,5);
+      if(!falta.length)break;
+      const x=await fetch(CANAL+'?firebase=no',{method:'POST',body:JSON.stringify(falta)});
+      if(!x.ok)throw 0;
+      for(const i of falta)noServidor.set(i.id,Math.max(stamp(i),noServidor.get(i.id)||0));
+    }
+    live('Lista ao vivo: atualiza sozinha para todo mundo.');
+  }catch(e){offline()}
+  enviando=false;
+}
+async function sync(){
+  if(lendo)return;
+  lendo=true;clearTimeout(tentar);
+  try{
+    const x=await fetch(CANAL+'/json?poll=1&since=all',{cache:'no-store'});
+    if(!x.ok)throw 0;
+    noServidor.clear();
+    for(const l of (await x.text()).split('\n'))if(l){const m=JSON.parse(l);if(m.event==='message')receive(m.message)}
+    ligado=true;
+    if(!fonte||fonte.readyState===2){
+      fonte=new EventSource(CANAL+'/sse?since=30s');
+      let caiu=false;
+      fonte.onmessage=e=>{try{receive(JSON.parse(e.data).message)}catch(x){}};
+      fonte.onerror=()=>{caiu=true;if(fonte.readyState===2)offline()};
+      fonte.onopen=()=>{if(caiu){caiu=false;sync()}};
+    }
+    lendo=false;await push();
+  }catch(e){offline()}
+  lendo=false;
+}
+sync();
+addEventListener('hashchange',()=>{fromLink();push()});
+addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 }
 </script>
 </body></html>
