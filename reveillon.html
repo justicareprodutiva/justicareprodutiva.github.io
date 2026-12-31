@@ -97,6 +97,7 @@ input::placeholder{color:#bcbcec}
 <p id="empty" style="margin-top:8px">Nenhum gasto ainda. O primeiro que você adicionar aparece aqui.</p>
 <button id="clear" class="quiet" type="button" style="margin:12px 0 0 -8px" hidden>Apagar tudo</button>
 </section>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 /*LOGIC*/
 function parseMoney(s){
@@ -129,8 +130,8 @@ function settle(items){
 /*END*/
 {
 const $=i=>document.getElementById(i),TESTE=location.search==='?teste'?'-teste':'',KEY='racha-reveillon-2027'+TESTE;
-// lista ao vivo: os gastos passam pelo ntfy.sh, que guarda cada mensagem por cerca de 12 h; cada aparelho mantém a sua cópia e reenvia o que faltar
-const CANAL='https://ntfy.sh/racha-rev27-52fb4b0cd295a6646e160278'+TESTE;
+// lista ao vivo: cada gasto é uma mensagem retida em dois servidores MQTT públicos; cada aparelho guarda a sua cópia e reenvia o que faltar
+const CANAL='racha-ca09ab49be952547c9bc302f'+TESTE,CHAVE='oI3p1I0nE3nqC0lsVi9gnvh2dEIS0v2xjuM9BJDjQ+0=',SERVIDORES=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
 let items=[],db=null,mode='',editing=null,removed=[],busy=false,armed=0;
@@ -233,61 +234,57 @@ function fromLink(){
 mode='local';$('save').disabled=false;say('');
 try{merge(JSON.parse(localStorage.getItem(KEY))||[])}catch(e){}
 refresh();fromLink();
-const noServidor=new Map();let ligado=false,enviando=false,lendo=false,fonte=null,tentar=0;
 const live=t=>$('live').textContent=t;
-function receive(msg){
-  let rows;try{rows=JSON.parse(msg)}catch(e){return}
-  if(!Array.isArray(rows))return;
-  rows=rows.filter(okRow);
-  for(const i of rows)noServidor.set(i.id,Math.max(stamp(i),noServidor.get(i.id)||0));
-  if(merge(rows)){try{localStorage.setItem(KEY,JSON.stringify([...all.values()]))}catch(e){}refresh()}
+const b64=u=>btoa(String.fromCharCode(...u)),un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const chave=crypto.subtle.importKey('raw',un64(CHAVE),'AES-GCM',false,['encrypt','decrypt']);
+async function fechar(o){
+  const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await chave,new TextEncoder().encode(JSON.stringify(o))));
+  const u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return b64(u);
 }
-function offline(e){ligado=false;live('Sem conexão com a lista do grupo. O que você adicionar fica salvo aqui e é enviado quando voltar.');clearTimeout(tentar);tentar=setTimeout(sync,15000);if(TESTE)say('Erro: '+e)}
-async function push(){
-  if(!ligado||enviando)return;
-  enviando=true;
+async function abrir(s){const u=un64(s);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await chave,u.slice(12))))}
+const redes=[];
+function estado(){
+  live(redes.some(r=>r.pronta)?'Lista ao vivo: atualiza sozinha para todo mundo.':
+    'Sem conexão com a lista do grupo. O que você adicionar fica salvo aqui e é enviado quando voltar.');
+}
+async function enviar(r){
+  if(!r.pronta||r.enviando)return;
+  r.enviando=true;
   try{
-    for(;;){
-      const falta=[...all.values()].filter(i=>stamp(i)>(noServidor.get(i.id)||0)).slice(0,5);
-      if(!falta.length)break;
-      const x=await fetch(CANAL+'?firebase=no',{method:'POST',body:JSON.stringify(falta)});
-      if(!x.ok)throw x.status+' '+await x.text();
-      for(const i of falta)noServidor.set(i.id,Math.max(stamp(i),noServidor.get(i.id)||0));
+    for(const i of [...all.values()])if(stamp(i)>(r.tem.get(i.id)||0)){
+      await r.c.publishAsync(CANAL+'/'+i.id,await fechar(i),{qos:1,retain:true});
+      r.tem.set(i.id,Math.max(stamp(i),r.tem.get(i.id)||0));
     }
-    live('Lista ao vivo: atualiza sozinha para todo mundo.');
-  }catch(e){offline(e)}
-  enviando=false;
+  }catch(e){}
+  r.enviando=false;
+  if([...all.values()].some(i=>stamp(i)>(r.tem.get(i.id)||0)))setTimeout(()=>enviar(r),2000);
 }
-async function sync(){
-  if(lendo)return;
-  lendo=true;clearTimeout(tentar);
-  try{
-    const x=await fetch(CANAL+'/json?poll=1&since=all',{cache:'no-store'});
-    if(!x.ok)throw x.status;
-    noServidor.clear();
-    for(const l of (await x.text()).split('\n'))if(l){const m=JSON.parse(l);if(m.event==='message')receive(m.message)}
-    ligado=true;
-    if(!fonte||fonte.readyState===2){
-      fonte=new EventSource(CANAL+'/sse?since=30s');
-      let caiu=false;
-      fonte.onmessage=e=>{try{receive(JSON.parse(e.data).message)}catch(x){}};
-      fonte.onerror=()=>{caiu=true;if(fonte.readyState===2)offline('sse')};
-      fonte.onopen=()=>{if(caiu){caiu=false;sync()}};
-    }
-    lendo=false;await push();
-  }catch(e){offline(e)}
-  lendo=false;
+let espera=0;
+function push(){redes.forEach(enviar)}
+function pushLogo(){clearTimeout(espera);espera=setTimeout(push,1000+Math.random()*1500)}
+async function receive(r,msg){
+  let i;try{i=await abrir(msg)}catch(e){return}
+  if(!okRow(i))return;
+  r.tem.set(i.id,stamp(i));
+  if(merge([i])){try{localStorage.setItem(KEY,JSON.stringify([...all.values()]))}catch(e){}refresh()}
+  pushLogo();
 }
-sync();
-if(TESTE)(async()=>{
-  const o=[];
-  for(const [n,u,q] of [['post',CANAL+'-d',{method:'POST',body:'oi'}],['put',CANAL+'-d',{method:'PUT',body:'oi'}],['json','https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:CANAL.split('/').pop()+'-d',message:'oi'})}]])
-    try{const x=await fetch(u,q);o.push(n+' '+x.status+' '+(x.ok?'':await x.text()))}catch(e){o.push(n+' '+e)}
-  $('empty').after(el('p','Diagnóstico: '+o.join(' | ')));
-})();
+function ligar(url){
+  const r={pronta:false,enviando:false,tem:new Map()};redes.push(r);
+  r.c=mqtt.connect(url,{clean:true,keepalive:30,reconnectPeriod:4000,connectTimeout:10000,resubscribe:false,queueQoSZero:false});
+  r.c.on('connect',()=>{r.tem.clear();r.c.subscribe(CANAL+'/#',{qos:1},e=>{if(e)return;setTimeout(()=>{r.pronta=r.c.connected;estado();enviar(r)},1500)})});
+  r.c.on('message',(t,m)=>receive(r,new TextDecoder().decode(m)));
+  r.c.on('close',()=>{r.pronta=false;estado()});
+  r.c.on('error',()=>{});
+}
+if(window.mqtt)SERVIDORES.forEach(ligar);else estado();
 addEventListener('hashchange',()=>{fromLink();push()});
-addEventListener('online',sync);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+// o celular corta a conexão em segundo plano: ao voltar, conecta de novo
+let saiu=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){saiu=Date.now();return}
+  if(saiu&&Date.now()-saiu>15000)redes.forEach(r=>{r.pronta=false;r.c.end(true,{},()=>r.c.reconnect())});
+});
 }
 </script>
 </body></html>
