@@ -242,7 +242,7 @@ function receive(msg){
   for(const i of rows)noServidor.set(i.id,Math.max(stamp(i),noServidor.get(i.id)||0));
   if(merge(rows)){try{localStorage.setItem(KEY,JSON.stringify([...all.values()]))}catch(e){}refresh()}
 }
-function offline(){ligado=false;live('Sem conexão com a lista do grupo. O que você adicionar fica salvo aqui e é enviado quando voltar.');clearTimeout(tentar);tentar=setTimeout(sync,15000)}
+function offline(e){ligado=false;live('Sem conexão com a lista do grupo. O que você adicionar fica salvo aqui e é enviado quando voltar.');clearTimeout(tentar);tentar=setTimeout(sync,15000);if(TESTE)say('Erro: '+e)}
 async function push(){
   if(!ligado||enviando)return;
   enviando=true;
@@ -251,11 +251,11 @@ async function push(){
       const falta=[...all.values()].filter(i=>stamp(i)>(noServidor.get(i.id)||0)).slice(0,5);
       if(!falta.length)break;
       const x=await fetch(CANAL+'?firebase=no',{method:'POST',body:JSON.stringify(falta)});
-      if(!x.ok)throw 0;
+      if(!x.ok)throw x.status+' '+await x.text();
       for(const i of falta)noServidor.set(i.id,Math.max(stamp(i),noServidor.get(i.id)||0));
     }
     live('Lista ao vivo: atualiza sozinha para todo mundo.');
-  }catch(e){offline()}
+  }catch(e){offline(e)}
   enviando=false;
 }
 async function sync(){
@@ -263,7 +263,7 @@ async function sync(){
   lendo=true;clearTimeout(tentar);
   try{
     const x=await fetch(CANAL+'/json?poll=1&since=all',{cache:'no-store'});
-    if(!x.ok)throw 0;
+    if(!x.ok)throw x.status;
     noServidor.clear();
     for(const l of (await x.text()).split('\n'))if(l){const m=JSON.parse(l);if(m.event==='message')receive(m.message)}
     ligado=true;
@@ -271,14 +271,20 @@ async function sync(){
       fonte=new EventSource(CANAL+'/sse?since=30s');
       let caiu=false;
       fonte.onmessage=e=>{try{receive(JSON.parse(e.data).message)}catch(x){}};
-      fonte.onerror=()=>{caiu=true;if(fonte.readyState===2)offline()};
+      fonte.onerror=()=>{caiu=true;if(fonte.readyState===2)offline('sse')};
       fonte.onopen=()=>{if(caiu){caiu=false;sync()}};
     }
     lendo=false;await push();
-  }catch(e){offline()}
+  }catch(e){offline(e)}
   lendo=false;
 }
 sync();
+if(TESTE)(async()=>{
+  const o=[];
+  for(const [n,u,q] of [['post',CANAL+'-d',{method:'POST',body:'oi'}],['put',CANAL+'-d',{method:'PUT',body:'oi'}],['json','https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:CANAL.split('/').pop()+'-d',message:'oi'})}]])
+    try{const x=await fetch(u,q);o.push(n+' '+x.status+' '+(x.ok?'':await x.text()))}catch(e){o.push(n+' '+e)}
+  $('empty').after(el('p','Diagnóstico: '+o.join(' | ')));
+})();
 addEventListener('hashchange',()=>{fromLink();push()});
 addEventListener('online',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
