@@ -10,6 +10,9 @@
 :root{color-scheme:dark;--sea:#12124a;--deep:#22226b;--sky:#ffe3a6;--pink:#ff5c8a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--sea);color:#fff;font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+nav a,.botao{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border-radius:8px;font-weight:600;text-decoration:none;color:inherit;border:1px solid currentColor}
+html{scroll-padding-top:16px}
 section{padding:28px max(16px,calc(50vw - 340px))}
 h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}h3{font-weight:600}
 h2{font-size:24px;font-weight:600;line-height:1.2}
@@ -46,7 +49,8 @@ input::placeholder{color:#bcbcec}
 #msg{min-height:1.5em;font-size:15px;color:var(--sky)}
 </style>
 <section>
-<h2>Racha a conta</h2>
+<nav><a href="#racha">Rachar a conta</a><a href="#musicas">Playlist da festa</a></nav>
+<h2 id="racha">Racha a conta</h2>
 <p style="margin-top:6px">Para ninguém ficar no prejuízo, vamos dividir as contas. Anote seus gastos, ou só se cadastre se não gastou nada, e veja quanto você tem que pagar para cada pessoa e quanto vai receber de cada uma.</p>
 <div id="cad">
 <p id="cadtxt" style="margin-top:16px;font-weight:600">Comece pelo seu cadastro:</p>
@@ -106,6 +110,33 @@ input::placeholder{color:#bcbcec}
 <p id="empty" style="margin-top:8px">Ninguém se cadastrou ainda. Cada pessoa aparece aqui com os seus gastos.</p>
 <button id="clear" class="quiet" type="button" style="margin:12px 0 0 -8px" hidden>Apagar todos os gastos</button>
 </section>
+<style>
+#musicas{background:var(--pink);color:#1c0710}
+#musicas .botao{background:#1c0710;color:#fff;border:0}
+#musicas input{background:#fff;color:#1c0710;border-color:#1c0710}
+#musicas input::placeholder{color:#6b4a55}
+#musicas .main{background:#12124a;color:#fff}
+#musicas :focus-visible{outline-color:#12124a}
+#musicas iframe{display:block;width:100%;height:352px;border:0;border-radius:12px;margin:16px 0}
+#mlist li{padding:12px 0 4px;border-top:1px solid #1c071055;overflow-wrap:anywhere}
+#mlist small{display:block;font-size:15px}
+#mlist button,#mlist a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-weight:400;font-size:15px;color:inherit;text-underline-offset:3px}
+#mlist .acts{margin-left:-8px}
+#mmsg{min-height:1.5em;font-size:15px;margin:8px 0}
+</style>
+<section id="musicas">
+<h2>Playlist da festa</h2>
+<p style="margin-top:6px">O que não pode faltar no nosso Réveillon? Escreva a música aqui e ela aparece para todo mundo.</p>
+<form id="mform" autocomplete="off">
+<label class="wide">Música e artista<input id="musica" maxlength="140" placeholder="Ex.: CUFF IT, Beyoncé"></label>
+<button id="msave" class="wide main">Sugerir música</button>
+</form>
+<p id="mmsg" role="status"></p>
+<ul id="mlist"></ul>
+<button id="mcopy" class="quiet" type="button" style="margin-left:-8px" hidden>Copiar sugestões</button>
+<iframe title="Playlist Réveillon 2027 no Spotify" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/playlist/1wBfrhPBVVpC0Lo7EOE4LK"></iframe>
+<a class="botao" target="_blank" rel="noopener" href="https://open.spotify.com/playlist/1wBfrhPBVVpC0Lo7EOE4LK">Abrir no Spotify</a>
+</section>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 /*LOGIC*/
@@ -143,7 +174,7 @@ const $=i=>document.getElementById(i),TESTE=location.search==='?teste'?'-teste':
 const CANAL='racha-ca09ab49be952547c9bc302f'+TESTE,CHAVE='oI3p1I0nE3nqC0lsVi9gnvh2dEIS0v2xjuM9BJDjQ+0=',SERVIDORES=['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
-let items=[],mode='',editing=null,cadDe=null,trocando=false,eu='',removed=[],busy=false,armed=0;
+let items=[],musicas=[],mode='',editing=null,cadDe=null,trocando=false,eu='',removed=[],busy=false,armed=0;
 const say=t=>$('msg').textContent=t;
 const same=(a,b)=>a.trim().toLocaleLowerCase('pt-BR')===b.trim().toLocaleLowerCase('pt-BR');
 const pixOf=n=>settle(items).pessoas.find(p=>same(p.nome,n))?.pix||'';
@@ -198,11 +229,23 @@ function render(){
     return li}));
   $('empty').hidden=!!r.n;$('clear').hidden=cad||!items.some(gasto);
 }
+function renderMusicas(){
+  $('mcopy').hidden=!musicas.length;
+  $('mlist').replaceChildren(...[...musicas].sort((a,b)=>(b.t||0)-(a.t||0)).map(m=>{
+    const li=el('li',m.musica),a=el('div',null,'acts'),l=el('a','Ouvir no Spotify'),k=el('button',m.ok?'Desmarcar':'Já está na playlist','quiet'),x=el('button','Tirar','quiet');
+    li.append(el('small',`Sugestão de ${m.nome}${m.ok?'. Já está na playlist':''}`));
+    const id=/^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]{22})/.exec(m.link||'');
+    l.href=id?'https://open.spotify.com/track/'+id[1]:'https://open.spotify.com/search/'+encodeURIComponent(m.musica);l.target='_blank';l.rel='noopener';
+    k.type=x.type='button';k.setAttribute('aria-label',`${k.textContent}: ${m.musica}`);x.setAttribute('aria-label',`Tirar sugestão: ${m.musica}`);
+    k.onclick=()=>attempt(()=>write([{...m,ok:!m.ok}],[]),'');
+    x.onclick=async()=>{if(await attempt(()=>write([],[m]),''))$('mmsg').textContent='Sugestão tirada da lista.'};
+    a.append(l,k,x);li.append(a);return li}));
+}
 let all=new Map();
 const okRow=i=>i&&typeof i.id==='string'&&(i.del||valid(i));
 const stamp=i=>i.u||i.t||0;
 function merge(rows){let n=0;for(const i of rows)if(okRow(i)&&(!all.has(i.id)||stamp(i)>stamp(all.get(i.id)))){all.set(i.id,i);n++}return n}
-function refresh(){items=[...all.values()].filter(i=>!i.del);render()}
+function refresh(){const v=[...all.values()].filter(i=>!i.del);items=v.filter(i=>typeof i.musica!=='string');musicas=v.filter(i=>typeof i.musica==='string'&&i.musica);render();renderMusicas()}
 async function write(put,del){
   const u=Date.now(),next=new Map(all);
   put.forEach(i=>next.set(i.id,{...i,u}));del.forEach(i=>next.set(i.id,{id:i.id,del:true,u}));
@@ -244,6 +287,24 @@ $('form').onsubmit=async e=>{
   const antes=editing&&(items.find(i=>i.id===editing.id)||editing);
   const i=antes?{...antes,cents,desc}:{id:novoId(),nome:eu,cents,desc,t:Date.now()};
   if(await attempt(()=>write([i],[]),antes?'Alteração salva.':`${brl(cents)} adicionado. Pode lançar outro.`)){reset();render();$('undo').hidden=true;if(!antes)$('valor').focus()}
+};
+$('mform').onsubmit=async e=>{
+  e.preventDefault();
+  const diz=t=>$('mmsg').textContent=t;let musica=limpo($('musica').value),link='';
+  if(!musica){diz('Escreva o nome da música.');$('musica').focus();return}
+  if(!eu||!naLista(eu)){diz('Antes, faça seu cadastro no começo da página, para a gente saber de quem é a sugestão.');return}
+  if(/^https:\/\//.test(musica)){
+    link=musica.split('?')[0];
+    if(!/^https:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?track\//.test(link)){diz('Cole o link de uma música do Spotify, ou escreva o nome e o artista.');return}
+    try{const x=await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(link));musica=limpo((await x.json()).title)}catch(e){diz('Não consegui ler esse link. Escreva o nome e o artista.');return}
+  }
+  if(musicas.some(m=>same(m.musica,musica))){diz('Essa já foi sugerida.');return}
+  if(await attempt(()=>write([{id:'m'+novoId(),nome:eu,cents:0,musica,link,t:Date.now()}],[]),'')){$('musica').value='';diz('Sugestão enviada. Pode mandar outra.')}
+};
+$('mcopy').onclick=async()=>{
+  const t=[...musicas].filter(m=>!m.ok).map(m=>m.musica+(m.link?' '+m.link:'')).join('\n')||'Todas as sugestões já estão na playlist.';
+  try{await navigator.clipboard.writeText(t);$('mcopy').textContent='Copiado'}catch(e){$('mcopy').textContent='Não deu para copiar'}
+  setTimeout(()=>$('mcopy').textContent='Copiar sugestões',2500);
 };
 $('meucad').onclick=()=>{reset();say('');abrirCad(settle(items).pessoas.find(p=>same(p.nome,eu)).nome)};
 $('trocar').onclick=()=>{reset();say('');trocando=true;render()};
