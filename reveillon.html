@@ -3,7 +3,7 @@
 <title>Racha Réveillon 2027</title>
 <meta name="robots" content="noindex">
 <meta property="og:title" content="Racha Réveillon 2027">
-<meta property="og:description" content="Veja quem paga quanto para quem.">
+<meta property="og:description" content="Anote seus gastos e veja quem paga quanto para quem.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600&family=Shrikhand&display=swap">
 <style>
@@ -54,8 +54,9 @@ input::placeholder{color:#bcbcec}
 </style>
 <section>
 <h2>Racha a conta</h2>
+<p style="margin-top:6px">Para ninguém ficar no prejuízo, vamos dividir as contas. Anote seus gastos, ou só se cadastre se não gastou nada, e veja quanto você tem que pagar para cada pessoa e quanto vai receber de cada uma.</p>
 <div id="cad">
-<p id="cadtxt" style="margin-top:6px">Primeiro, faça seu cadastro. Depois você lança quantos gastos quiser.</p>
+<p id="cadtxt" style="margin-top:16px;font-weight:600">Comece pelo seu cadastro:</p>
 <div id="quem" hidden><p style="margin-top:16px">Já está na lista? Toque no seu nome:</p><div id="nomes"></div></div>
 <form id="cadform" autocomplete="off">
 <label class="wide">Nome<input id="nome" maxlength="40" placeholder="Seu nome"></label>
@@ -63,10 +64,10 @@ input::placeholder{color:#bcbcec}
 <button id="entrar" class="wide main" disabled>Carregando a lista…</button>
 <button id="cadcancel" class="wide quiet" type="button" hidden>Cancelar</button>
 </form>
-<p id="caddica" style="font-size:15px;margin-top:12px">Não gastou nada? Cadastre-se mesmo assim, para entrar na divisão.</p>
+<p id="caddica" style="font-size:15px;margin-top:12px">Depois do cadastro, você lança quantos gastos quiser.</p>
 </div>
 <div id="lanca" hidden>
-<p id="eu" style="margin-top:6px"></p>
+<p id="eu" style="margin-top:16px"></p>
 <div style="margin-left:-8px"><button id="meucad" class="quiet" type="button">Editar cadastro</button><button id="trocar" class="quiet" type="button">Trocar pessoa</button></div>
 <form id="form" autocomplete="off" style="margin-top:8px">
 <p id="titulo" class="wide" style="font-weight:600"></p>
@@ -176,7 +177,7 @@ function render(){
   const r=settle(items);
   const dentro=eu&&naLista(eu),cad=!dentro||cadDe!==null||trocando;
   $('cad').hidden=!cad;$('lanca').hidden=cad;
-  $('cadtxt').textContent=cadDe!==null?`Cadastro de ${cadDe}`:'Primeiro, faça seu cadastro. Depois você lança quantos gastos quiser.';
+  $('cadtxt').textContent=cadDe!==null?`Cadastro de ${cadDe}`:'Comece pelo seu cadastro:';
   $('quem').hidden=cadDe!==null||!r.n;$('caddica').hidden=cadDe!==null;
   $('cadcancel').hidden=cadDe===null&&!trocando;
   if(!$('entrar').disabled)$('entrar').textContent=cadDe!==null?'Salvar cadastro':'Entrar na divisão';
