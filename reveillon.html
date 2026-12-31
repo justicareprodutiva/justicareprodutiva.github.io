@@ -130,8 +130,8 @@ function settle(items){
 /*END*/
 {
 const $=i=>document.getElementById(i),TESTE=location.search==='?teste'?'-teste':'',KEY='racha-reveillon-2027'+TESTE;
-// lista ao vivo: cada gasto é uma mensagem retida em dois servidores MQTT públicos; cada aparelho guarda a sua cópia e reenvia o que faltar
-const CANAL='racha-ca09ab49be952547c9bc302f'+TESTE,CHAVE='oI3p1I0nE3nqC0lsVi9gnvh2dEIS0v2xjuM9BJDjQ+0=',SERVIDORES=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+// lista ao vivo: cada gasto é uma mensagem retida em três servidores MQTT públicos; cada aparelho guarda a sua cópia e reenvia o que faltar
+const CANAL='racha-ca09ab49be952547c9bc302f'+TESTE,CHAVE='oI3p1I0nE3nqC0lsVi9gnvh2dEIS0v2xjuM9BJDjQ+0=',SERVIDORES=['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
 let items=[],db=null,mode='',editing=null,removed=[],busy=false,armed=0;
